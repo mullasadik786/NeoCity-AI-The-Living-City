@@ -1,0 +1,6 @@
+{
+  "name": "NeoCity AI – The Living City",
+  "description": "Interactive open-world AI city simulation where five distinct NPCs remember you, adapt emotionally, and evolve relationships powered by Gemini and Firestore.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

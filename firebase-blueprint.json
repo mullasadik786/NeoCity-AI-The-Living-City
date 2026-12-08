@@ -1,0 +1,225 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Persistent player profile, progression, and NeoCity reputation state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player operative name in NeoCity.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "playerLevel": {
+          "type": "integer",
+          "description": "Player level calculated from XP."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Total accumulated experience points."
+        },
+        "cityReputation": {
+          "type": "integer",
+          "description": "Net NeoCity reputation score (-100 to 1000)."
+        },
+        "interactionCount": {
+          "type": "integer",
+          "description": "Total NPC interactions completed."
+        },
+        "activeDistrict": {
+          "type": "string",
+          "description": "Current active city district.",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Profile creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "playerLevel",
+        "xp",
+        "cityReputation",
+        "interactionCount",
+        "activeDistrict",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NpcRelationshipState": {
+      "title": "NpcRelationshipState",
+      "description": "Per-NPC relationship score, emotional state, trust tier, and evolving memory.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "npcId": {
+          "type": "string",
+          "description": "Identifier of the NPC.",
+          "enum": ["arjun", "meera", "ravi", "ananya", "kiran"],
+          "maxLength": 32
+        },
+        "relationshipScore": {
+          "type": "integer",
+          "description": "Relationship affinity from -100 to 100."
+        },
+        "emotionalState": {
+          "type": "string",
+          "description": "Current emotional mood of the NPC.",
+          "maxLength": 40
+        },
+        "trustTier": {
+          "type": "string",
+          "description": "Human-readable relationship tier.",
+          "maxLength": 40
+        },
+        "memorySummary": {
+          "type": "string",
+          "description": "Evolving narrative summary of prior player interactions.",
+          "maxLength": 1500
+        },
+        "keyMemories": {
+          "type": "array",
+          "description": "Up to 10 concise memorable facts recalled by the NPC."
+        },
+        "interactionCount": {
+          "type": "integer",
+          "description": "Number of exchanges with this NPC."
+        },
+        "lastTopic": {
+          "type": "string",
+          "description": "Summary of the most recent conversation topic.",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "npcId",
+        "relationshipScore",
+        "emotionalState",
+        "trustTier",
+        "memorySummary",
+        "keyMemories",
+        "interactionCount",
+        "lastTopic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConversationMessage": {
+      "title": "ConversationMessage",
+      "description": "Individual dialogue turn stored in the player's conversation log.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "npcId": {
+          "type": "string",
+          "description": "NPC involved in this turn.",
+          "enum": ["arjun", "meera", "ravi", "ananya", "kiran"],
+          "maxLength": 32
+        },
+        "sender": {
+          "type": "string",
+          "description": "Message author role.",
+          "enum": ["player", "npc"],
+          "maxLength": 16
+        },
+        "text": {
+          "type": "string",
+          "description": "Dialogue message body.",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "emotion": {
+          "type": "string",
+          "description": "Emotional tone expressed in the turn.",
+          "maxLength": 40
+        },
+        "relationshipDelta": {
+          "type": "integer",
+          "description": "Affinity shift triggered by this turn (-20 to 20)."
+        },
+        "memoryNote": {
+          "type": "string",
+          "description": "Optional memory fact captured during this turn.",
+          "maxLength": 300
+        },
+        "district": {
+          "type": "string",
+          "description": "City district where the exchange occurred.",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Message creation server timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "npcId",
+        "sender",
+        "text",
+        "emotion",
+        "relationshipDelta",
+        "memoryNote",
+        "district",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/PlayerProfile"
+      },
+      "description": "Player progression, reputation, and city interaction stats owned by userId."
+    },
+    "/users/{userId}/npcStates/{npcId}": {
+      "schema": {
+        "$ref": "#/entities/NpcRelationshipState"
+      },
+      "description": "Per-NPC relationship score, mood, and long-term conversation memory."
+    },
+    "/users/{userId}/conversations/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/ConversationMessage"
+      },
+      "description": "Append-only conversation turns between the player and NeoCity NPCs."
+    }
+  }
+}

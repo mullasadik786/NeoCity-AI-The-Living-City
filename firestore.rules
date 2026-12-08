@@ -1,0 +1,289 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidNpcId(npcId) {
+      return npcId in ['arjun', 'meera', 'ravi', 'ananya', 'kiran'];
+    }
+
+    function isValidPlayerProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'displayName',
+        'playerLevel',
+        'xp',
+        'cityReputation',
+        'interactionCount',
+        'activeDistrict',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'playerLevel',
+        'xp',
+        'cityReputation',
+        'interactionCount',
+        'activeDistrict',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid is string
+      && data.uid.size() >= 1
+      && data.uid.size() <= 128
+      && data.uid == userId
+      && data.uid == request.auth.uid
+      && data.displayName is string
+      && data.displayName.size() >= 1
+      && data.displayName.size() <= 80
+      && data.playerLevel is int
+      && data.playerLevel >= 1
+      && data.playerLevel <= 100
+      && data.xp is int
+      && data.xp >= 0
+      && data.xp <= 1000000
+      && data.cityReputation is int
+      && data.cityReputation >= -100
+      && data.cityReputation <= 1000
+      && data.interactionCount is int
+      && data.interactionCount >= 0
+      && data.interactionCount <= 100000
+      && data.activeDistrict is string
+      && data.activeDistrict.size() >= 1
+      && data.activeDistrict.size() <= 64
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidNpcState(data, userId, npcId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'npcId',
+        'relationshipScore',
+        'emotionalState',
+        'trustTier',
+        'memorySummary',
+        'keyMemories',
+        'interactionCount',
+        'lastTopic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'npcId',
+        'relationshipScore',
+        'emotionalState',
+        'trustTier',
+        'memorySummary',
+        'keyMemories',
+        'interactionCount',
+        'lastTopic',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId.size() >= 1
+      && data.ownerId.size() <= 128
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && data.npcId is string
+      && data.npcId.size() >= 1
+      && data.npcId.size() <= 32
+      && data.npcId == npcId
+      && isValidNpcId(data.npcId)
+      && data.relationshipScore is int
+      && data.relationshipScore >= -100
+      && data.relationshipScore <= 100
+      && data.emotionalState is string
+      && data.emotionalState.size() >= 1
+      && data.emotionalState.size() <= 40
+      && data.trustTier is string
+      && data.trustTier.size() >= 1
+      && data.trustTier.size() <= 40
+      && data.memorySummary is string
+      && data.memorySummary.size() <= 1500
+      && data.keyMemories is list
+      && data.keyMemories.size() <= 10
+      && (data.keyMemories.size() == 0 || (data.keyMemories[0] is string && data.keyMemories[0].size() <= 240))
+      && data.interactionCount is int
+      && data.interactionCount >= 0
+      && data.interactionCount <= 10000
+      && data.lastTopic is string
+      && data.lastTopic.size() <= 160
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidConversationMessage(data, userId) {
+      return data.keys().hasAll([
+        'ownerId',
+        'npcId',
+        'sender',
+        'text',
+        'emotion',
+        'relationshipDelta',
+        'memoryNote',
+        'district',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'npcId',
+        'sender',
+        'text',
+        'emotion',
+        'relationshipDelta',
+        'memoryNote',
+        'district',
+        'createdAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId.size() >= 1
+      && data.ownerId.size() <= 128
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && data.npcId is string
+      && data.npcId.size() >= 1
+      && data.npcId.size() <= 32
+      && isValidNpcId(data.npcId)
+      && data.sender in ['player', 'npc']
+      && data.text is string
+      && data.text.size() >= 1
+      && data.text.size() <= 4000
+      && data.emotion is string
+      && data.emotion.size() >= 1
+      && data.emotion.size() <= 40
+      && data.relationshipDelta is int
+      && data.relationshipDelta >= -20
+      && data.relationshipDelta <= 20
+      && data.memoryNote is string
+      && data.memoryNote.size() <= 300
+      && data.district is string
+      && data.district.size() >= 1
+      && data.district.size() <= 64
+      && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPlayerProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPlayerProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'playerLevel',
+            'xp',
+            'cityReputation',
+            'interactionCount',
+            'activeDistrict',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+
+      match /npcStates/{npcId} {
+        allow get: if isValidId(userId) && isValidId(npcId) && isValidNpcId(npcId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(npcId)
+          && isValidNpcId(npcId)
+          && isOwner(userId)
+          && isValidNpcState(incoming(), userId, npcId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(npcId)
+          && isValidNpcId(npcId)
+          && isOwner(userId)
+          && isValidNpcState(incoming(), userId, npcId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().npcId == existing().npcId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'relationshipScore',
+              'emotionalState',
+              'trustTier',
+              'memorySummary',
+              'keyMemories',
+              'interactionCount',
+              'lastTopic',
+              'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(npcId) && isValidNpcId(npcId) && isOwner(userId);
+      }
+
+      match /conversations/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(messageId)
+          && isOwner(userId)
+          && isValidConversationMessage(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(messageId) && isOwner(userId);
+      }
+    }
+  }
+}
